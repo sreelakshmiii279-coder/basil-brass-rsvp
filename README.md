@@ -4,7 +4,7 @@ MESA PGP C4 · Term 2 · AI with Mihirr Sose.
 
 The host uploads one Excel guest list per event. The system emails every guest, chases the ones who don't reply, reads replies written in the guest's own words, applies the venue capacity and VIP rules, and emails the host one **Final headcount**, plus an **ESCALATION** for every VIP who didn't reply. It talks to guests and the host only. **It never contacts the caterer.**
 
-- **Live:** see the Vercel URL in the repo description
+- **Live:** https://basil-brass-headcount.vercel.app
 - **Design, worked through Meher's method first** (Nine Checks → Five Pre-Build Decisions → components map → rules → Evidence Map → input checks → tests): [`DESIGN.md`](DESIGN.md)
 
 ## Input
