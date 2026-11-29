@@ -56,7 +56,7 @@ Each VIP who didn't reply gets a separate host email, `[EV-01] ESCALATION [G004]
 
 - **Next.js on Vercel**, deployed from this repo. **Neon Postgres** holds every run, guest state, email (outbox) and reply. Tests use a separate database.
 - **Gmail:** SMTP to send, IMAP to read replies. Each email's Reply-To carries a tag (`name+bb12g345@gmail.com`), so a reply always maps to exactly one guest.
-- **cron-job.org** calls `/api/tick` every minute: send queued email → read new replies → queue reminders → close windows that have passed. Ticks hold a lease, so they never overlap. Opening an event page also nudges the loop.
+- **A self-waking loop** (`/api/heartbeat`) runs every minute while any event is open: send queued email → read new replies → queue reminders → close windows that have passed. Each heartbeat ticks, waits out the minute and calls itself; a token lease keeps exactly one loop alive, and it stops when nothing is pending. Uploads and event-page views restart it. No outside scheduler is needed (`/api/tick` is still there for one). Proven on live: a 3-minute event sent its reminders and closed with nobody touching it.
 - Failures: email sends retry with back-off, and a bounced address marks the guest undeliverable. Gemini retries three times, then falls back to keywords. Every email sits in the outbox until it's sent, so nothing is lost.
 
 ## Tests

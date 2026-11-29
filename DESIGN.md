@@ -158,7 +158,7 @@ Each is checked **before anything goes to guests**. Any failure → nothing sent
 ## Stack decisions (agreed 29 Nov)
 
 - **Mailbox:** a new Gmail used only for this app. Send by SMTP, read replies by IMAP, using an app password kept in `.env` / Vercel env vars (never in the repo). Each email's Reply-To is `inbox+EV-01-G001@gmail.com`, so every reply maps to exactly one guest, even from another address.
-- **Scheduler:** cron-job.org calls `/api/tick` every minute, protected by a secret header. The tick is idempotent: running it twice does nothing extra.
+- **Scheduler:** a self-waking heartbeat inside the app (no outside account): while any event is open it ticks once a minute and calls itself, with a lease so only one loop runs. The tick is idempotent: running it twice does nothing extra. (cron-job.org was the first plan, but it needs an account the agent cannot create.)
 - **App:** Next.js on Vercel, deployed from the public GitHub repo (repo = live code). Neon Postgres for state. Gemini for the reply-reading step only.
 - **Interfaces:** an upload page (for people), plus `POST /api/events` taking the same .xlsx (for scripts), returning JSON with the event ID or the list of input problems. `GET /api/events/{id}` returns the live status and the final report lines.
 
