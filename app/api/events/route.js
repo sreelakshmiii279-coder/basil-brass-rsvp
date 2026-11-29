@@ -5,6 +5,7 @@ import { parseWorkbook } from '@/lib/validate';
 import { createRun, rejectUpload, drainOutbox } from '@/lib/engine';
 import { sql } from '@/lib/db';
 import { json } from '@/lib/http';
+import { callHeartbeat } from '@/lib/heartbeat';
 import { ist } from '@/lib/emails';
 
 export const dynamic = 'force-dynamic';
@@ -59,7 +60,11 @@ export async function POST(req) {
   }
 
   const run = await createRun(parsed);
-  after(() => drainOutbox({ runId: run.id, budgetMs: 55_000 }));
+  const origin = new URL(req.url).origin;
+  after(async () => {
+    await callHeartbeat(origin); // make sure the self-waking loop is running (no-op if it already is)
+    await drainOutbox({ runId: run.id, budgetMs: 45_000 });
+  });
   if (fromBrowserForm) return Response.redirect(new URL(`/events/${run.id}`, req.url), 303);
   return json(
     {

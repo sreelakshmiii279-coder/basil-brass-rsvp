@@ -1,6 +1,7 @@
 // Live status of one event run, and the final report once the window has closed.
 import { after } from 'next/server';
-import { runStatus, tick } from '@/lib/engine';
+import { runStatus } from '@/lib/engine';
+import { callHeartbeat } from '@/lib/heartbeat';
 import { takeLease } from '@/lib/db';
 import { json } from '@/lib/http';
 
@@ -12,8 +13,11 @@ export async function GET(req, { params }) {
   if (!/^\d+$/.test(id)) return json({ ok: false, error: 'The run id must be a number.' }, 400);
   const s = await runStatus(Number(id));
   if (!s) return json({ ok: false, error: `No event run ${id}.` }, 404);
-  // If someone is watching, nudge the loop (at most every 30 s) in case the scheduler is late.
-  if (s.run.status === 'active') after(async () => { if (await takeLease('nudge', 30)) await tick({ budgetMs: 45_000 }); });
+  // If someone is watching an open event, make sure the self-waking loop is alive (no-op if it already is).
+  if (s.run.status === 'active') {
+    const origin = new URL(req.url).origin;
+    after(async () => { if (await takeLease('nudge', 30)) await callHeartbeat(origin); });
+  }
   const { run, guests, emails, replies } = s;
   return json({
     ok: true, run_id: run.id, event_id: run.event_id, event_name: run.event_name, status: run.status,

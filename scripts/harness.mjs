@@ -24,7 +24,7 @@ const advance = (run_id, minutes) => fetch(`${BASE}/api/test/advance`, { method:
 const reply = (run_id, guest_id, text, received_at) =>
   fetch(`${BASE}/api/test/reply`, { method: 'POST', headers: TEST, body: JSON.stringify({ run_id, guest_id, text, received_at }) }).then((r) => r.json());
 const status = (id) => fetch(`${BASE}/api/events/${id}`).then((r) => r.json());
-async function tickUntilIdle() { for (let i = 0; i < 5; i++) { const t = await tick(); if (!t.busy) return t; await new Promise((r) => setTimeout(r, 3000)); } }
+async function tickUntilIdle() { for (let i = 0; i < 25; i++) { const t = await tick(); if (!t.busy) return t; await new Promise((r) => setTimeout(r, 3000)); } }
 const ev = (id, cap, gap = 15, win = 45, host = 'host@example.com') => [[id, 'Harness Dinner', cap, host, gap, win]];
 
 // ---------------- 1. Full flow ----------------
