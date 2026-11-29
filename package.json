@@ -1,0 +1,28 @@
+{
+  "name": "basil-brass-rsvp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3600",
+    "build": "next build",
+    "start": "next start",
+    "schema": "node --env-file=.env scripts/apply-schema.mjs",
+    "test": "node --test tests/unit.test.js",
+    "harness": "node --env-file=.env scripts/harness.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "@neondatabase/serverless": "^1.2.2",
+    "exceljs": "^4.4.0",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.0",
+    "next": "^16.4.6",
+    "nodemailer": "^10.6.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
