@@ -96,6 +96,31 @@ async function fullFlow() {
   return id;
 }
 
+// ---------------- 2b. How real replies are read (positive and negative phrasing) ----------------
+async function replyReading() {
+  const up = await upload(await makeXlsx({ guests: guestRows(10), event: ev('EV-H3', 50) }));
+  const id = up.body.run_id;
+  const cases = [
+    ['G001', 'Haan, main aa raha hoon, wife ke saath.', /attending with 1/, 'Hinglish yes with wife = +1'],
+    ['G002', "Wouldn't miss it! It'll be me and my two kids. One is gluten-free.", /attending with 2/, 'yes with two kids = +2'],
+    ['G003', '', /clarif/, 'empty reply → clarify'],
+    ['G004', '2', /clarif/, 'a bare number → clarify'],
+    ['G005', "I'm vegan.", /clarif/, 'dietary only, no answer → clarify'],
+    ['G006', 'No thanks, and please remove me from your mailing list.', /opted out/, 'decline + "remove me" → opted out'],
+    ['G007', 'Yes', /attending with 0/, 'a bare "Yes" = attending alone'],
+    ['G008', 'I might bring a friend, not sure yet', /clarif/, '"might bring a friend" → clarify'],
+    ['G009', 'Unfortunately I have another commitment that evening.', /declined/, 'polite decline without the word "no"'],
+    ['G010', 'Count me in. +1 (my colleague Sam). Both of us are Jain.', /attending with 1/, '"+1" = one plus-one'],
+  ];
+  for (const [gid, text, re, name] of cases) {
+    const r = await reply(id, gid, text);
+    check(`reader: ${name}`, re.test(r.outcome || ''), JSON.stringify(r));
+  }
+  const s = await status(id);
+  const g10 = s.guests.find((g) => g.guest_id === 'G010');
+  check('reader: party dietary counted for both people (Jain ×2)', (g10.dietary || []).some((d) => d.requirement === 'Jain' && d.count === 2), JSON.stringify(g10.dietary));
+}
+
 // ---------------- 2. Edge rules ----------------
 async function edgeRules() {
   const up = await upload(await makeXlsx({ guests: guestRows(4), event: ev('EV-H2', 3) }));
@@ -128,6 +153,13 @@ async function badInputs() {
     ['capacity not a number', await makeXlsx({ event: [['EV-X', 'X', 'lots', 'h@example.com', 15, 45]] }), /venue_capacity/],
     ['duplicate guest ids', await makeXlsx({ guests: [['G001', 'A', 'a@example.com', 'No'], ['G001', 'B', 'b@example.com', 'No']] }), /more than once/],
     ['not an Excel file', Buffer.from('guest_id,name\nG001,A'), /could not be read/],
+    ['sheets named Sheet1/Sheet2', await makeXlsx({ guestSheet: 'Sheet1', eventSheet: 'Sheet2' }), /sheet is missing/],
+    ['invalid host email', await makeXlsx({ event: [['EV-X', 'X', 10, 'host@', 15, 45]] }), /not a valid email/],
+    ['invalid guest email', await makeXlsx({ guests: [['G001', 'A', 'neha.example.com', 'No']] }), /invalid email/],
+    ['capacity 0', await makeXlsx({ event: [['EV-X', 'X', 0, 'h@example.com', 15, 45]] }), /venue_capacity/],
+    ['negative RSVP window', await makeXlsx({ event: [['EV-X', 'X', 10, 'h@example.com', 15, -45]] }), /rsvp_window_minutes/],
+    ['two event rows', await makeXlsx({ event: [['EV-X', 'X', 10, 'h@example.com', 15, 45], ['EV-Y', 'Y', 10, 'h@example.com', 15, 45]] }), /exactly one event row/],
+    ['VIP value "maybe"', await makeXlsx({ guests: [['G001', 'A', 'a@example.com', 'maybe']] }), /Yes or No/],
   ];
   for (const [name, buf, re] of cases) {
     const r = await upload(buf);
@@ -160,6 +192,7 @@ async function robustness() {
 const t0 = Date.now();
 await robustness();
 await badInputs();
+await replyReading();
 await edgeRules();
 await fullFlow();
 const failed = results.filter((r) => !r.ok);

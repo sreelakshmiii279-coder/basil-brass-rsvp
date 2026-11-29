@@ -10,3 +10,5 @@ tests/out
 .env*
 !.env.example
 cron-url.txt
+demo/
+DEMO_SCRIPT.md

@@ -195,3 +195,55 @@ test('reserved test domains are recorded, not sent', async () => {
   assert.equal(undeliverableTestAddress('a@foo.test'), true);
   assert.equal(undeliverableTestAddress('asree5729+guest1@gmail.com'), false);
 });
+
+// ---------- More negative / edge inputs ----------
+test('columns in a different order and with capitals are still read', async () => {
+  const r = await parseWorkbook(await makeXlsx({
+    guestHead: ['Email', 'VIP', 'Guest ID', 'Name'], guests: [['A@X.COM ', 'yes', 'G001', 'A']],
+    eventHead: ['Host Email', 'Event ID', 'RSVP Window Minutes', 'Venue Capacity', 'Reminder Gap Minutes', 'Event Name'],
+    event: [['h@x.com', 'EV-9', 45, 60, 15, 'X']],
+  }));
+  assert.equal(r.ok, true, r.errors.join());
+  assert.equal(r.guests[0].email, 'a@x.com'); assert.equal(r.guests[0].vip, true); assert.equal(r.event.capacity, 60);
+});
+test('sheets with the wrong names are reported as missing', async () => {
+  const r = await parseWorkbook(await makeXlsx({ guestSheet: 'Sheet1', eventSheet: 'Sheet2' }));
+  has(r.errors, /"Guests" sheet is missing/); has(r.errors, /"Event" sheet is missing/);
+});
+test('header row missing entirely', async () => {
+  const r = await parseWorkbook(await makeXlsx({ guestHead: null, guests: [['G001', 'A', 'a@x.com', 'No']] }));
+  assert.equal(r.ok, false); has(r.errors, /missing column/);
+});
+test('Guests sheet completely empty', async () => {
+  const r = await parseWorkbook(await makeXlsx({ guestHead: null, guests: [] })); has(r.errors, /Guests" sheet is empty/);
+});
+test('Event sheet completely empty', async () => {
+  const r = await parseWorkbook(await makeXlsx({ eventHead: null, event: [] })); has(r.errors, /Event" sheet is empty/);
+});
+test('guest row with no guest_id', async () => {
+  const r = await parseWorkbook(await makeXlsx({ guests: [['', 'A', 'a@x.com', 'No']] })); has(r.errors, /has no guest_id/);
+});
+test('negative window and text gap', async () => {
+  const r = await parseWorkbook(await makeXlsx({ event: [['EV-1', 'X', 10, 'h@x.com', 'ten', -5]] }));
+  has(r.errors, /reminder_gap_minutes "ten"/); has(r.errors, /rsvp_window_minutes "-5"/);
+});
+test('more than 500 guests is refused', async () => {
+  const r = await parseWorkbook(await makeXlsx({ guests: guestRows(501) })); has(r.errors, /limit is 500/);
+});
+test('every problem is reported at once, not just the first', async () => {
+  const r = await parseWorkbook(await makeXlsx({ guests: [['G001', 'A', '', 'maybe']], event: [['', 'X', 0, '', 0, 0]] }));
+  assert.ok(r.errors.length >= 6, JSON.stringify(r.errors));
+});
+test('a reply that only gives dietary info is unclear (asks to clarify)', () => {
+  const r = applyReply(g0, { attendance: 'unclear', plus_ones: null, dietary: [{ requirement: 'Vegan', count: 1 }], opt_out: false }, t(1));
+  assert.equal(r.sendClarify, true);
+});
+test('everyone over capacity: VIP seated, rest waitlisted, total never above capacity', () => {
+  const res = allocate([G(1, { plus_ones: 3 }), G(2, { vip: true, plus_ones: 1 }), G(3, { plus_ones: 2 })], 2);
+  assert.deepEqual(res.map((r) => r.final_status), ['WAITLISTED', 'ATTENDING', 'WAITLISTED']);
+  assert.equal(res.reduce((s, r) => s + r.seats, 0), 2);
+});
+test('two silent VIPs → two separate escalations', () => {
+  const res = allocate([G(1, { state: 'invited', vip: true }), G(2, { state: 'invited', vip: true })], 5);
+  assert.deepEqual(res.map((r) => r.escalate), [true, true]);
+});
