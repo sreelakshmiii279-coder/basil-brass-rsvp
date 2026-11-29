@@ -62,11 +62,11 @@ Each VIP who didn't reply gets a separate host email, `[EV-01] ESCALATION [G004]
 ## Tests
 
 ```bash
-npm test             # 41 unit tests: input checks, rules, reader helpers
-npm run harness      # 48 end-to-end checks over HTTP (BASE=https://… for the live site)
+npm test             # 54 unit tests: input checks, rules, reader helpers
+npm run harness      # 66 end-to-end checks over HTTP (BASE=https://… for the live site)
 ```
 
-The harness covers: valid flow · reply reading ("bring my wife" = +1, maybe → clarify, opt-out) · reminders capped at 2 · VIP priority · capacity boundaries · escalation · waitlist emails · subject prefixes · decliners never re-emailed · late replies · prompt injection · 8 kinds of bad file · raw and multipart uploads · auth on internal endpoints.
+The harness covers: valid flow · reply reading ("bring my wife" = +1, maybe → clarify, opt-out) · reminders capped at 2 · VIP priority · capacity boundaries · escalation · waitlist emails · subject prefixes · decliners never re-emailed · late replies · prompt injection · 15 kinds of bad file · Hinglish, bare "Yes", empty and dietary-only replies · raw and multipart uploads · auth on internal endpoints.
 
 ## Run locally
 

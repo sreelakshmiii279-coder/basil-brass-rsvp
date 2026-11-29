@@ -1,7 +1,7 @@
 # Basil & Brass · RSVP Headcount Desk: design (paper steps first)
 
 MESA PGP C4 · Term 2 · AI with Mihirr Sose. Method: AI_PLAYBOOK_Meher_T2.md §12. Grading: §13.
-Status: built and live at https://basil-brass-headcount.vercel.app (48/48 harness checks pass on live).
+Status: built and live at https://basil-brass-headcount.vercel.app (66/66 end-to-end checks and a real-Gmail test pass on live).
 
 ---
 
