@@ -188,3 +188,10 @@ test('dietary labels are normalised', () => {
   assert.equal(canonicalDiet('GLUTEN FREE'), 'Gluten-free');
   assert.equal(canonicalDiet('peanut allergy'), 'Nut allergy');
 });
+
+test('reserved test domains are recorded, not sent', async () => {
+  const { undeliverableTestAddress } = await import('../lib/mail.js');
+  assert.equal(undeliverableTestAddress('neha.joshi@example.com'), true);
+  assert.equal(undeliverableTestAddress('a@foo.test'), true);
+  assert.equal(undeliverableTestAddress('asree5729+guest1@gmail.com'), false);
+});
