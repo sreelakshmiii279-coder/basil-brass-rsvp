@@ -8,3 +8,4 @@ tests/out
 
 .vercel
 .env*
+!.env.example
