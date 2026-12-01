@@ -1,8 +1,7 @@
 // Live status of one event run, and the final report once the window has closed.
 import { after } from 'next/server';
 import { runStatus } from '@/lib/engine';
-import { callHeartbeat } from '@/lib/heartbeat';
-import { takeLease } from '@/lib/db';
+import { nudge } from '@/lib/heartbeat';
 import { json } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +15,7 @@ export async function GET(req, { params }) {
   // If someone is watching an open event, make sure the self-waking loop is alive (no-op if it already is).
   if (s.run.status === 'active') {
     const origin = new URL(req.url).origin;
-    after(async () => { if (await takeLease('nudge', 30)) await callHeartbeat(origin); });
+    after(() => nudge(origin));
   }
   const { run, guests, emails, replies } = s;
   return json({

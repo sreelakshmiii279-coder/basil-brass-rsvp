@@ -1,3 +1,6 @@
+import { after } from 'next/server';
+import { headers } from 'next/headers';
+import { nudge } from '@/lib/heartbeat';
 import { notFound } from 'next/navigation';
 import { runStatus } from '@/lib/engine';
 import { ist } from '@/lib/emails';
@@ -22,6 +25,9 @@ export default async function EventPage({ params }) {
   if (!/^\d+$/.test(id)) notFound();
   const s = await runStatus(Number(id));
   if (!s) notFound();
+  const hdrs = await headers();
+  const origin = `${hdrs.get('x-forwarded-proto') || 'https'}://${hdrs.get('host')}`;
+  after(() => nudge(origin).catch(() => {})); // revive the background loop if it has stopped
   const { run, guests, emails, replies } = s;
   const closed = run.status === 'closed';
   const replied = guests.filter((g) => g.state !== 'invited').length;
