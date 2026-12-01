@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
 const INTERVAL = 20_000; // a reply shows up within ~20–30 s
-const TICK_LIMIT = 50_000;
+const TICK_LIMIT = 30_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function GET(req) {
@@ -22,7 +22,7 @@ export async function GET(req) {
   after(async () => {
     const t0 = Date.now();
     try {
-      await Promise.race([tick({ budgetMs: 35_000 }), sleep(TICK_LIMIT).then(() => { throw new Error('tick took too long; continuing the chain'); })]);
+      await Promise.race([tick({ budgetMs: 25_000 }), sleep(TICK_LIMIT).then(() => { throw new Error('tick took too long; continuing the chain'); })]);
     } catch (e) {
       console.error('heartbeat tick failed', e);
     }

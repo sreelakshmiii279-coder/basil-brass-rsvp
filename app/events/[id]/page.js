@@ -40,7 +40,7 @@ export default async function EventPage({ params }) {
 
   return (
     <div className="stack">
-      {!closed && <AutoRefresh seconds={15} />}
+      {!closed && <AutoRefresh seconds={10} />}
 
       <section className="card ev-head">
         <div className="spread">
