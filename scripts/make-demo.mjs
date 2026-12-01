@@ -15,9 +15,10 @@ const good = await makeXlsx({
   ],
   event: [['EV-DEMO', 'Client Dinner (demo)', 4, `${box[0]}@${box[1]}`, 2, 6]],
 });
+// Host email present (so the host is emailed the problems), but three inputs are missing or wrong.
 const bad = await makeXlsx({
-  guests: [['G001', 'Neha Joshi', a('neha'), 'Yes'], ['G002', 'Rahul Mehta', '', 'No']],
-  event: [['EV-BAD', 'Broken file (demo)', 4, '', 2, 6]],
+  guests: [['G001', 'Neha Joshi', a('neha'), 'Yes'], ['G002', 'Rahul Mehta', '', 'No'], ['G003', 'Priya Nair', 'priya.example', 'No']],
+  event: [['EV-BAD', 'Broken file (demo)', '', `${box[0]}@${box[1]}`, 2, 6]],
 });
 fs.writeFileSync(new URL('../demo/1_bad_file.xlsx', import.meta.url), bad);
 fs.writeFileSync(new URL('../demo/2_demo_event.xlsx', import.meta.url), good);

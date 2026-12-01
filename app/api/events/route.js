@@ -45,7 +45,7 @@ export async function POST(req) {
 
   const parsed = await parseWorkbook(upload.buf);
   if (!parsed.ok) {
-    const { hostNotified, rejectedId } = await rejectUpload(parsed);
+    const { hostNotified, rejectedId } = await rejectUpload(parsed, new URL(req.url).origin);
     if (hostNotified) after(() => drainOutbox({ budgetMs: 20_000 }));
     if (fromBrowserForm) return Response.redirect(new URL(`/rejected/${rejectedId}`, req.url), 303);
     return json(
