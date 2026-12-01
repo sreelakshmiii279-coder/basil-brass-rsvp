@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { runStatus } from '@/lib/engine';
 import { ist } from '@/lib/emails';
+import { undeliverableTestAddress } from '@/lib/mail';
 import AutoRefresh from './AutoRefresh';
 import Countdown from './Countdown';
 import { Alert, Star } from '../../icons';
@@ -29,6 +30,7 @@ export default async function EventPage({ params }) {
   const seatPct = Math.min(100, Math.round((seats / run.capacity) * 100));
   const vips = guests.filter((g) => g.vip).length;
   const report = run.report;
+  const testAddrs = guests.filter((g) => undeliverableTestAddress(g.email)).length;
 
   return (
     <div className="stack">
@@ -46,6 +48,7 @@ export default async function EventPage({ params }) {
           <span>Window <b>{run.window_min} min</b>, closes <b>{ist(run.closes_at)}</b></span>
         </div>
         <Countdown startedAt={run.started_at} closesAt={run.closes_at} closed={closed} />
+        {testAddrs > 0 && <div className="alert warn" style={{ marginTop: 12 }}><Alert size={16} /> {testAddrs === guests.length ? 'All' : testAddrs} guest address{testAddrs === 1 ? '' : 'es'} {testAddrs === 1 ? 'is a placeholder' : 'are placeholders'} (example.com / .test), so no real email went to {testAddrs === 1 ? 'it' : 'them'} and no reply can come back. Use real addresses to try live replies.</div>}
         {(run.warnings || []).map((w) => <div key={w} className="alert warn" style={{ marginTop: 12 }}><Alert size={16} /> {w}</div>)}
       </section>
 
