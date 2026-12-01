@@ -57,6 +57,8 @@ CREATE TABLE IF NOT EXISTS emails (
   sent_at     timestamptz
 );
 CREATE INDEX IF NOT EXISTS emails_status ON emails(status);
+-- Optional HTML version of guest emails; body stays the plain-text fallback.
+ALTER TABLE emails ADD COLUMN IF NOT EXISTS html text;
 
 -- Every inbound reply, what the reader made of it, and what the rules did with it.
 CREATE TABLE IF NOT EXISTS replies (
