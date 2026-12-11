@@ -60,13 +60,14 @@ Each VIP who didn't reply gets a separate host email, `[EV-01] ESCALATION [G004]
   1. **cron-job.org calls `/api/tick` every minute** (the backbone: reminders and closing happen on time even with no page open).
   2. **The open event page** calls `/api/events/:id/sync` every 10 s, so replies show up within seconds while someone is watching.
   3. **A self-waking loop** (`/api/heartbeat`, every 20 s while work is pending) started by each upload. On Vercel it occasionally loses a hop, which is why the cron above is the backbone.
+- **Gmail limits are handled.** If Gmail says the account has hit its sending limit (5.4.5), all sending pauses for 15 minutes and resumes by itself; nothing is marked failed and the event page says so. Only a truly bad address (5.1.x) stops emails to a guest; a spam/policy refusal (5.7.x) is retried instead.
 - **Delivery is checked, not assumed.** Each sent email keeps its Message-ID. If the mail provider bounces it (e.g. Gmail's spam filter, status 5.7.1), the bounce is matched to that exact email, which shows as **blocked** on the event page instead of "sent". A blocked host email (Final headcount, ESCALATION, file problems) is retried automatically after 4, 15 and 45 minutes. Sends are spaced 2 s apart.
 - Failures: email sends retry with back-off, and a bounced address marks the guest undeliverable. Gemini retries three times, then falls back to keywords. Every email sits in the outbox until it's sent, so nothing is lost.
 
 ## Tests
 
 ```bash
-npm test             # 54 unit tests: input checks, rules, reader helpers
+npm test             # 58 unit tests: input checks, rules, reader helpers
 npm run harness      # 66 end-to-end checks over HTTP (BASE=https://… for the live site); deletes its own test events afterwards (KEEP=1 keeps them)
 ```
 

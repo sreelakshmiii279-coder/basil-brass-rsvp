@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { nudge } from '@/lib/heartbeat';
 import { notFound } from 'next/navigation';
 import { runStatus } from '@/lib/engine';
+import { sql } from '@/lib/db';
 import { ist } from '@/lib/emails';
 import { undeliverableTestAddress } from '@/lib/mail';
 import AutoRefresh from './AutoRefresh';
@@ -36,6 +37,8 @@ export default async function EventPage({ params }) {
   const seatPct = Math.min(100, Math.round((seats / run.capacity) * 100));
   const vips = guests.filter((g) => g.vip).length;
   const report = run.report;
+  const [mailPause] = await sql`SELECT until FROM meta WHERE key = 'mail_paused' AND until > now()`;
+  const queuedCount = emails.filter((e) => e.status === 'queued').length;
   const testAddrs = guests.filter((g) => undeliverableTestAddress(g.email)).length;
 
   return (
@@ -54,6 +57,7 @@ export default async function EventPage({ params }) {
           <span>Window <b>{run.window_min} min</b>, closes <b>{ist(run.closes_at)}</b></span>
         </div>
         <Countdown startedAt={run.started_at} closesAt={run.closes_at} closed={closed} />
+        {mailPause && <div className="alert warn" style={{ marginTop: 12 }}><Alert size={16} /> Gmail has paused sending from this account for now (daily sending limit). {queuedCount ? `${queuedCount} email${queuedCount === 1 ? ' is' : 's are'} queued and` : 'Emails'} will go out automatically when sending resumes (next try at {ist(mailPause.until)}). Nothing is lost; replies are still being read.</div>}
         {testAddrs > 0 && <div className="alert warn" style={{ marginTop: 12 }}><Alert size={16} /> {testAddrs === guests.length ? 'All' : testAddrs} guest address{testAddrs === 1 ? '' : 'es'} {testAddrs === 1 ? 'is a placeholder' : 'are placeholders'} (example.com / .test), so no real email went to {testAddrs === 1 ? 'it' : 'them'} and no reply can come back. Use real addresses to try live replies.</div>}
         {(run.warnings || []).map((w) => <div key={w} className="alert warn" style={{ marginTop: 12 }}><Alert size={16} /> {w}</div>)}
       </section>

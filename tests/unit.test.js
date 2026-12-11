@@ -247,3 +247,19 @@ test('two silent VIPs → two separate escalations', () => {
   const res = allocate([G(1, { state: 'invited', vip: true }), G(2, { state: 'invited', vip: true })], 5);
   assert.deepEqual(res.map((r) => r.escalate), [true, true]);
 });
+
+// ---------- Send-error classification ----------
+import { classifySendError } from '../lib/mail.js';
+test('Gmail daily limit is a quota pause, not a bad address', () => {
+  assert.equal(classifySendError(550, '550-5.4.5 Daily user sending limit exceeded. For more information on Gmail'), 'quota');
+});
+test('a spam/policy refusal is "blocked", not a bad address', () => {
+  assert.equal(classifySendError(550, '550 5.7.1 Message rejected. For more information, go to https://support.google.com/mail/answer/69585'), 'blocked');
+});
+test('a nonexistent mailbox is a bad address', () => {
+  assert.equal(classifySendError(550, "550-5.1.1 The email account that you tried to reach does not exist."), 'address');
+});
+test('timeouts and 4xx are transient', () => {
+  assert.equal(classifySendError(421, '421 4.3.0 Temporary System Problem'), 'transient');
+  assert.equal(classifySendError(0, 'Connection timeout'), 'transient');
+});
