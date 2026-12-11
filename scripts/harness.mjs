@@ -7,6 +7,7 @@ import { makeXlsx, guestRows, EVENT_HEAD } from '../tests/fixtures.js';
 const BASE = (process.env.BASE || 'http://localhost:3600').replace(/\/$/, '');
 const TEST = { 'x-test-secret': process.env.TEST_SECRET, 'content-type': 'application/json' };
 const results = [];
+const rejectedIds = [];
 const check = (name, cond, detail = '') => { results.push({ name, ok: !!cond, detail }); console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && detail ? `\n      ${detail}` : ''}`); };
 
 async function upload(buf, { field = 'file', raw = false } = {}) {
@@ -17,7 +18,9 @@ async function upload(buf, { field = 'file', raw = false } = {}) {
     fd.append(field, new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'guests.xlsx');
     res = await fetch(`${BASE}/api/events`, { method: 'POST', body: fd });
   }
-  return { status: res.status, body: await res.json() };
+  const body = await res.json();
+  if (body.rejected_id) rejectedIds.push(body.rejected_id);
+  return { status: res.status, body };
 }
 const tick = () => fetch(`${BASE}/api/tick`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } }).then((r) => r.json());
 const advance = (run_id, minutes) => fetch(`${BASE}/api/test/advance`, { method: 'POST', headers: TEST, body: JSON.stringify({ run_id, minutes }) }).then((r) => r.json());
@@ -196,5 +199,10 @@ await replyReading();
 await edgeRules();
 await fullFlow();
 const failed = results.filter((r) => !r.ok);
+// Remove this run's test events from the database it ran against (keeps the live site clean).
+if (process.env.KEEP !== '1') {
+  const c = await fetch(`${BASE}/api/test/cleanup`, { method: 'POST', headers: TEST, body: JSON.stringify({ rejected_ids: rejectedIds }) }).then((r) => r.json()).catch((e) => ({ error: e.message }));
+  console.log('cleanup:', JSON.stringify(c));
+}
 console.log(`\n${results.length - failed.length}/${results.length} passed in ${Math.round((Date.now() - t0) / 1000)}s against ${BASE}`);
 process.exit(failed.length ? 1 : 0);

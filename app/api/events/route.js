@@ -52,7 +52,8 @@ export async function POST(req) {
       {
         ok: false, accepted: false, event_id: parsed.event?.event_id || null,
         errors: parsed.errors, warnings: parsed.warnings,
-        host_notified: hostNotified, guests_emailed: 0,
+        host_notified: hostNotified, guests_emailed: 0, rejected_id: rejectedId,
+        page_url: new URL(`/rejected/${rejectedId}`, req.url).toString(),
         message: 'The file was not accepted. No emails were sent to guests.' + (hostNotified ? ' The host has been emailed the list of problems.' : ''),
       },
       422,

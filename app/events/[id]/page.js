@@ -90,7 +90,7 @@ export default async function EventPage({ params }) {
             <h2>Sent to the host</h2>
             <p className="lede">The caterer is never contacted. The host passes this number on.</p>
             {emails.some((e) => e.status === 'blocked' && ['final', 'escalation'].includes(e.kind)) && (
-              <div className="alert warn" style={{ marginBottom: 12 }}><Alert size={16} /> The mail provider blocked {emails.some((e) => e.status === 'blocked' && e.kind === 'final') ? 'the Final headcount email' : 'an escalation email'} to the host (spam filter). It is retried once after a few minutes; the report on this page is the same.</div>
+              <div className="alert warn" style={{ marginBottom: 12 }}><Alert size={16} /> The mail provider blocked {emails.some((e) => e.status === 'blocked' && e.kind === 'final') ? 'the Final headcount email' : 'an escalation email'} to the host (spam filter). It is retried automatically (after 4, 15 and 45 minutes); the report on this page is the same.</div>
             )}
             <div className="mails">
               {emails.filter((e) => ['final', 'escalation'].includes(e.kind)).map((e) => (

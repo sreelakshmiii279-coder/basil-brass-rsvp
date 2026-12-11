@@ -56,14 +56,18 @@ Each VIP who didn't reply gets a separate host email, `[EV-01] ESCALATION [G004]
 
 - **Next.js on Vercel**, deployed from this repo. **Neon Postgres** holds every run, guest state, email (outbox) and reply. Tests use a separate database.
 - **Gmail:** SMTP to send, IMAP to read replies. Each email's Reply-To carries a tag (`name+bb12g345@gmail.com`), so a reply always maps to exactly one guest.
-- **A self-waking loop** (`/api/heartbeat`) runs every minute while any event is open: send queued email → read new replies → queue reminders → close windows that have passed. Each heartbeat ticks, waits out the minute and calls itself; a token lease keeps exactly one loop alive, and it stops when nothing is pending. Uploads and event-page views restart it. No outside scheduler is needed (`/api/tick` is still there for one). Proven on live: a 3-minute event sent its reminders and closed with nobody touching it.
+- **One "tick" does all the timed work:** send queued email → read new replies → queue reminders → close windows that have passed. It is idempotent and leased, so running it more often never changes the outcome. Three things run it:
+  1. **cron-job.org calls `/api/tick` every minute** (the backbone: reminders and closing happen on time even with no page open).
+  2. **The open event page** calls `/api/events/:id/sync` every 10 s, so replies show up within seconds while someone is watching.
+  3. **A self-waking loop** (`/api/heartbeat`, every 20 s while work is pending) started by each upload. On Vercel it occasionally loses a hop, which is why the cron above is the backbone.
+- **Delivery is checked, not assumed.** Each sent email keeps its Message-ID. If the mail provider bounces it (e.g. Gmail's spam filter, status 5.7.1), the bounce is matched to that exact email, which shows as **blocked** on the event page instead of "sent". A blocked host email (Final headcount, ESCALATION, file problems) is retried automatically after 4, 15 and 45 minutes. Sends are spaced 2 s apart.
 - Failures: email sends retry with back-off, and a bounced address marks the guest undeliverable. Gemini retries three times, then falls back to keywords. Every email sits in the outbox until it's sent, so nothing is lost.
 
 ## Tests
 
 ```bash
 npm test             # 54 unit tests: input checks, rules, reader helpers
-npm run harness      # 66 end-to-end checks over HTTP (BASE=https://… for the live site)
+npm run harness      # 66 end-to-end checks over HTTP (BASE=https://… for the live site); deletes its own test events afterwards (KEEP=1 keeps them)
 ```
 
 The harness covers: valid flow · reply reading ("bring my wife" = +1, maybe → clarify, opt-out) · reminders capped at 2 · VIP priority · capacity boundaries · escalation · waitlist emails · subject prefixes · decliners never re-emailed · late replies · prompt injection · 15 kinds of bad file · Hinglish, bare "Yes", empty and dietary-only replies · raw and multipart uploads · auth on internal endpoints.
