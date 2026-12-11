@@ -84,7 +84,7 @@ main { padding: 28px 0 0; }
 .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
 .pill.plain::before { display: none; }
 .ok, .ATTENDING, .attending, .sent, .closed { background: var(--ok-bg); color: var(--ok); }
-.bad, .DECLINED, .declined, .opted_out, .unclear_final, .failed { background: var(--bad-bg); color: var(--bad); }
+.bad, .DECLINED, .declined, .opted_out, .unclear_final, .failed, .blocked { background: var(--bad-bg); color: var(--bad); }
 .warn, .WAITLISTED, .clarifying, .queued, .sending { background: var(--warn-bg); color: var(--warn); }
 .info, .NO_REPLY, .invited, .logged, .active { background: var(--info-bg); color: var(--info); }
 .vip { background: var(--brass-soft); color: var(--brass); }

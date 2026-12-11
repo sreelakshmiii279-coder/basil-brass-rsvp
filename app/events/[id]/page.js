@@ -69,7 +69,7 @@ export default async function EventPage({ params }) {
           <div className="value">{seats}<small> / {run.capacity}</small></div>
           <div className={`meter${seats >= run.capacity ? ' full' : ''}`}><i style={{ width: `${seatPct}%` }} /></div>
         </div>
-        <div className="tile"><div className="label">Emails sent</div><div className="value">{emails.filter((e) => e.status === 'sent' || e.status === 'logged').length}</div><div className="small muted">{emails.filter((e) => e.status === 'queued').length} queued</div></div>
+        <div className="tile"><div className="label">Emails sent</div><div className="value">{emails.filter((e) => e.status === 'sent' || e.status === 'logged').length}</div><div className="small muted">{emails.filter((e) => e.status === 'queued').length} queued{emails.some((e) => e.status === 'blocked') ? ` · ${emails.filter((e) => e.status === 'blocked').length} blocked` : ''}</div></div>
       </section>
 
       {closed && report && (
@@ -89,6 +89,9 @@ export default async function EventPage({ params }) {
           <div className="card">
             <h2>Sent to the host</h2>
             <p className="lede">The caterer is never contacted. The host passes this number on.</p>
+            {emails.some((e) => e.status === 'blocked' && ['final', 'escalation'].includes(e.kind)) && (
+              <div className="alert warn" style={{ marginBottom: 12 }}><Alert size={16} /> The mail provider blocked {emails.some((e) => e.status === 'blocked' && e.kind === 'final') ? 'the Final headcount email' : 'an escalation email'} to the host (spam filter). It is retried once after a few minutes; the report on this page is the same.</div>
+            )}
             <div className="mails">
               {emails.filter((e) => ['final', 'escalation'].includes(e.kind)).map((e) => (
                 <div key={e.id} className="spread small" style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
