@@ -18,6 +18,9 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const smtp = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: USER, pass: PASS } });
 const tick = () => fetch(`${BASE}/api/tick`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } }).then((r) => r.json()).catch((e) => ({ error: e.message }));
 
+// Sent by the app: Gmail SMTP sends as USER; Brevo rewrites From to a brevosend.com address.
+const fromApp = (m) => m.from === USER || /\.brevosend\.com$/.test(m.from || "");
+
 async function inbox(filter) {
   const c = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: USER, pass: PASS }, logger: false });
   await c.connect();
@@ -40,7 +43,7 @@ async function inbox(filter) {
 }
 
 async function replyTo(n, text) {
-  const last = (await inbox((m) => m.to.includes(addr(n)) && m.from === USER)).at(-1);
+  const last = (await inbox((m) => m.to.includes(addr(n)) && /\+bb\d+g\d+@/.test(m.replyTo || ''))).at(-1);
   if (!last?.replyTo) throw new Error(`no email with a Reply-To found for guest ${n}`);
   await smtp.sendMail({
     from: USER, to: last.replyTo, subject: `Re: ${last.subject}`,
@@ -66,7 +69,7 @@ if (!up.accepted) process.exit(1);
 
 await sleep(25_000);
 await tick();
-check('4 invites arrived in the inbox', (await inbox((m) => m.from === USER && /invited/.test(m.subject))).length === 4);
+check('4 invites arrived in the inbox', (await inbox((m) => fromApp(m) && /invited/.test(m.subject))).length === 4);
 
 await replyTo(1, "Yes, I'll come with my husband. I'm vegetarian.");
 await sleep(3_000);
@@ -93,7 +96,7 @@ await sleep(20_000);
 const lines = s.report?.lines || [];
 check('report lines', JSON.stringify(lines) === JSON.stringify(['G001 | ATTENDING | 2', 'G002 | ATTENDING | 1', 'G003 | WAITLISTED | 0', 'G004 | NO_REPLY | 0']), JSON.stringify(lines));
 check('total headcount 3', s.report?.total === 3, String(s.report?.total));
-const hostMail = await inbox((m) => m.to.includes(USER) && m.from === USER);
+const hostMail = await inbox((m) => m.to.includes(USER) && fromApp(m));
 check(`host inbox has "[${EV}] Final headcount"`, hostMail.some((m) => m.subject === `[${EV}] Final headcount`), hostMail.map((m) => m.subject).join(' / '));
 check(`host inbox has "[${EV}] ESCALATION [G004]"`, hostMail.some((m) => m.subject === `[${EV}] ESCALATION [G004]`));
 check('guest3 got the waitlist email', (await inbox((m) => m.to.includes(addr(3)) && /waitlist/i.test(m.subject))).length === 1);
