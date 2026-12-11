@@ -6,6 +6,7 @@ import nodemailer from 'nodemailer';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
 import { makeXlsx } from '../tests/fixtures.js';
+import { sendMail } from '../lib/mail.js';
 
 const BASE = (process.env.BASE || 'http://localhost:3600').replace(/\/$/, '');
 const USER = process.env.GMAIL_USER.trim().toLowerCase();
@@ -45,11 +46,15 @@ async function inbox(filter) {
 async function replyTo(n, text) {
   const last = (await inbox((m) => m.to.includes(addr(n)) && /\+bb\d+g\d+@/.test(m.replyTo || ''))).at(-1);
   if (!last?.replyTo) throw new Error(`no email with a Reply-To found for guest ${n}`);
-  await smtp.sendMail({
+  const reply = {
     from: USER, to: last.replyTo, subject: `Re: ${last.subject}`,
     text: `${text}\n\nOn Sun, Basil & Brass RSVP wrote:\n> ${last.text.split('\n')[0]}`,
     inReplyTo: last.messageId, references: last.messageId,
-  });
+  };
+  // The "guest" reply goes through Brevo when configured (Gmail SMTP may be throttled). The app matches the
+  // reply by the +bb tag in the To address, so Brevo rewriting the From does not matter.
+  if (process.env.BREVO_API_KEY) await sendMail({ to: reply.to, subject: reply.subject, text: reply.text });
+  else await smtp.sendMail(reply);
   log(`guest${n} replied: "${text}"`);
 }
 
